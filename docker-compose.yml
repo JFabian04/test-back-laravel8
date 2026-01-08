@@ -3,41 +3,40 @@ services:
         build:
             context: .
             dockerfile: Dockerfile
-        container_name: ecommerce-linktic
+        container_name: test-back-laravel-8
         working_dir: /var/www
         ports:
             - '8000:8000'
+        restart: unless-stopped
         volumes:
             - '.:/var/www'
             # - ./public/storage:/var/www/public/storage
         networks:
             - laravel-net
         depends_on:
-            - mysql
+            mysql:
+                condition: service_healthy
     mysql:
-        image: 'mysql:8.0'
+        image: 'mysql:8.0.34'
         container_name: mysql-db
+        restart: unless-stopped
         environment:
             MYSQL_ROOT_PASSWORD: root
-            MYSQL_DATABASE: ecommerce_linktic
-            MYSQL_USER: linktic
-            MYSQL_PASSWORD: linktic
+            MYSQL_DATABASE: test-back-laravel-8
+            MYSQL_USER: root
+            MYSQL_PASSWORD: root
         ports:
             - '3306:3306'
         volumes:
            - sail-mysql:/var/lib/mysql
         networks:
             - laravel-net
-    phpmyadmin:
-        image: phpmyadmin/phpmyadmin
-        container_name: phpmyadmin
-        environment:
-            PMA_HOST: mysql
-            MYSQL_ROOT_PASSWORD: root
-        ports:
-            - '8080:80'
-        networks:
-            - laravel-net
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+            interval: 30s
+            timeout: 10s
+            retries: 5
+    # phpmyadmin removed: use external client (MySQL Workbench, DBeaver) if needed
 networks:
     laravel-net:
         driver: bridge

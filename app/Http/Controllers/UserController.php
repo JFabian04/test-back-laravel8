@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UserRequest;
-use App\Models\User;
+use App\Repositories\UserRepository;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -11,14 +11,23 @@ use Illuminate\Support\Facades\Log;
 
 class UserController extends Controller
 {
-    
+    protected $userRepository;
+
+    public function __construct(UserRepository $userRepository)
+    {
+        $this->userRepository = $userRepository;
+    }
+
     public function store(UserRequest $request)
     {
         try {
-            // Crear el usuario
-            $user = User::create($request->all());
+            $result = $this->userRepository->create($request->all());
 
-            // Crear token de acceso
+            if (! $result['status']) {
+                return response()->json(['error' => $result['error']], $result['code'] ?? 500);
+            }
+
+            $user = $result['user'];
             $token = $user->createToken('API Token')->plainTextToken;
 
             return response()->json([

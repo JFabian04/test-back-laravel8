@@ -26,7 +26,7 @@ class OrderRequest extends FormRequest
         return [
             'user_id' => 'required|exists:users,id',
             'products' => 'required|array',
-            // 'products.*.id' => 'required|exists:products,id',
+            'products.*.product_id' => 'required|exists:products,id',
             'products.*.quantity' => 'required|integer|min:1'
 
         ];

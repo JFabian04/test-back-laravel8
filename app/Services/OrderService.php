@@ -19,7 +19,8 @@ class OrderService
             $total = 0;
 
             foreach ($products as $productData) {
-                $product = Product::find($productData['id']);
+                $productId = $productData['product_id'] ?? $productData['id'] ?? null;
+                $product = Product::find($productId);
 
                 if ($product && $product->status == 1) {
                     $productTotal = $product->price * $productData['quantity'];
@@ -27,7 +28,7 @@ class OrderService
                 } elseif ($product && $product->status == 0) {
                     return ['status' => false, 'error'  => 'EL producto '.  $product->name . ' no se encuentra disponible.', 'code' => 404];
                 } else {
-                    return ['status' => false, 'error'  => 'No se encontró el producto con ID: ' . $productData['id'], 'code' => 404];
+                    return ['status' => false, 'error'  => 'No se encontró el producto con ID: ' . $productId, 'code' => 404];
                 }
             }
             return ['status' => true, 'result'  => $total];
@@ -48,20 +49,22 @@ class OrderService
     {
         try {
             foreach ($products as $productData) {
-                $product = Product::find($productData['id']);
+                $productId = $productData['product_id'] ?? $productData['id'] ?? null;
+                $product = Product::find($productId);
                 if (!$product) {
-                    return ['status' => false, 'error'  => 'El producto no pudo ser encontrado: ' . $product->name . ' ID: ' . $product->id,  'code' => 404];
+                    return ['status' => false, 'error'  => 'El producto no pudo ser encontrado. ID: ' . $productId,  'code' => 404];
                 }
 
                 if ($product->stock < $productData['quantity']) {
-                    return ['status' => false, 'error'  => 'EL Stock es insuficiente para el producto: ' . $product->name  . ' ID: ' . $product->id,  'code' => 422];
+                    return ['status' => false, 'error'  => 'EL Stock es insuficiente para el producto: ' . $product->name  . ' ID: ' . $productId,  'code' => 422];
                 }
 
                 // Restar el stock del producto
                 $product->stock -= $productData['quantity'];
                 $product->save();
-                return ['status' => true];
             }
+
+            return ['status' => true];
         } catch (\Exception $e) {
             Log::error("Error actualizando el stock: " . $e->getMessage());
             return ['status' => false, 'error'  => 'Error actualizando el Stock', 'code' => 500];

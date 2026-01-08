@@ -25,8 +25,13 @@ class ProductRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:1',
+            'currency_id' => 'nullable|integer',
+            'tax_cost' => 'nullable|numeric|min:0',
+            'manufacturing_cost' => 'nullable|numeric|min:0',
+            'stock' => 'required|integer|min:0',
+            'status' => 'nullable|boolean',
         ];
     }
 

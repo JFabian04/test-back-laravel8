@@ -1,66 +1,109 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Backend — test-back-laravel-8
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Instrucciones mínimas para arrancar el proyecto en desarrollo (con Docker).
 
-## About Laravel
+## Requisitos
+- Docker y Docker Compose
+- (Opcional) PHP y Composer si ejecutas en host
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Rápido inicio (Docker)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+1. Copiar el archivo de entorno:
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+	 - Unix/macOS:
+		 ```bash
+		 cp .env.example .env
+		 ```
+	 - Windows PowerShell:
+		 ```powershell
+		 copy .env.example .env
+		 ```
 
-## Learning Laravel
+2. Levantar servicios (crear imágenes si es necesario):
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+```bash
+docker compose up -d --build
+```
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+3. Ejecutar comandos dentro del servicio `app`:
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+# Generar APP_KEY
+docker compose exec app php artisan key:generate
 
-## Laravel Sponsors
+# Crear enlace público para archivos subidos
+docker compose exec app php artisan storage:link
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+# Migrar y seed (crea las tablas y datos iniciales)
+docker compose exec app php artisan migrate --seed
 
-### Premium Partners
+# Limpiar caches (opcional)
+docker compose exec app php artisan config:clear
+docker compose exec app php artisan cache:clear
+docker compose exec app php artisan view:clear
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+# Generar documentación OpenAPI (l5-swagger)
+docker compose exec app php artisan l5-swagger:generate
+```
 
-## Contributing
+4. Acceder a la aplicación / documentación
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- API base: http://localhost:8000
+- Swagger UI: http://localhost:8000/api/documentation
+- Esquema JSON: http://localhost:8000/api-docs.json
 
-## Code of Conduct
+Si `localhost:8000` no coincide con tu `docker-compose.yml`, ajusta el host/puerto.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Ver imágenes subidas
 
-## Security Vulnerabilities
+Las imágenes se guardan en `storage/app/public/image_file/{product_id}/{filename}`.
+Para servirlas públicamente la URL es:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```
+http://localhost:8000/storage/image_file/{product_id}/{filename}
+```
 
-## License
+Asegúrate de haber ejecutado `php artisan storage:link` dentro del contenedor `app`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Notas útiles
+
+- Si el contenedor MySQL indica incompatibilidades con datos existentes, puedes reiniciar volúmenes (ADVERTENCIA: destructivo):
+
+```bash
+docker compose down -v
+docker compose up -d --build
+```
+
+- Para ejecutar comandos directos en el contenedor `app` (por ejemplo `php artisan migrate`), usa `docker compose exec app <comando>`.
+
+## Ejecutar en el host (sin Docker)
+
+1. Instalar dependencias:
+
+```bash
+composer install
+npm install
+npm run build
+```
+
+2. Copiar `.env`, generar `APP_KEY`, migrar y ejecutar:
+
+```bash
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve --host=0.0.0.0 --port=8000
+```
+
+## Tests
+
+Ejecutar tests PHP (si están configurados):
+
+```bash
+docker compose exec app ./vendor/bin/phpunit
+```
+
+---
+
+Este README contiene los pasos esenciales para poner en marcha el backend en entorno de desarrollo. Si quieres, puedo añadir instrucciones específicas para Windows (WSL) o pasos de troubleshooting para errores frecuentes de Docker/MySQL.

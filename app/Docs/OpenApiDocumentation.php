@@ -6,7 +6,7 @@ use OpenApi\Annotations as OA;
 
 /**
  * @OA\Info(
- *     title="API de E-commerce LinkTic",
+ *     title="API de test-back-laravel-8",
  *     version="1.0.0",
  *     description="API para gestionar plataforma de e-commerce."
  * )

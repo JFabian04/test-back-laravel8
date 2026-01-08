@@ -16,12 +16,18 @@ Route::post('/login', [AuthController::class, 'login']);
 
 // Rutas de productos publicas (Listar todos y listar por ID)
 Route::resource('products', ProductController::class)->only(['index', 'show']);
+// Precios públicos por producto
+Route::get('products/{id}/prices', [ProductController::class, 'prices']);
+// Precio convertido público (opcional ?currency_id=)
+Route::get('products/{id}/price', [ProductController::class, 'price']);
 
 
 Route::middleware('auth.api')->group(function () {
     // Rutas productos privadas (Registrar, actulizar)
     Route::resource('products', ProductController::class)->except(['index', 'show']);
     Route::patch('products/{id}/status', [ProductController::class, 'updateStatus']);
+    // Crear precio para producto
+    Route::post('products/{id}/prices', [ProductController::class, 'addPrice']);
 
     // Imagenes de producto
     Route::prefix('products/images')->group(function () {

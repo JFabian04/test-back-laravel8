@@ -20,5 +20,7 @@ class DatabaseSeeder extends Seeder
             'email' => 'user@gmail.com',
             'password' => '12345',
         ]);
+        // Seed divisas
+        $this->call(\Database\Seeders\DivisaSeeder::class);
     }
 }

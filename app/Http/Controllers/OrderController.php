@@ -3,9 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\OrderRequest;
-use App\Models\Order;
-use App\Models\Product;
 use App\Services\OrderService;
+use App\Repositories\OrderRepository;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,9 +20,11 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 class OrderController extends Controller
 {
     protected $orderService;
+    protected $orderRepository;
 
-    public function __construct(OrderService $orderService)
+    public function __construct(OrderRepository $orderRepository, OrderService $orderService)
     {
+        $this->orderRepository = $orderRepository;
         $this->orderService = $orderService;
     }
 
@@ -31,7 +32,7 @@ class OrderController extends Controller
     public function index()
     {
         try {
-            $orders = Order::with(['user:id,name,email', 'products:id,name,price'])->get();
+            $orders = $this->orderRepository->all();
             return response()->json($orders);
         } catch (QueryException $e) {
             Log::error("Error listando la información.: " . $e->getMessage());
@@ -43,50 +44,25 @@ class OrderController extends Controller
     public function store(OrderRequest $request)
     {
         try {
-            // Transacción para evitar incosistencias entre la tabla ordenes y la tabla dinamica
-            DB::beginTransaction();
-
             $data = $request->all();
 
             // Se utiliza el servicio para manejar la lógica de cálculo.
             $total = $this->orderService->calculateTotalOrder($request->products);
 
-            if (!$total['status']) {
+            if (! $total['status']) {
                 return response()->json(['error' => $total['error']], 500);
             }
 
             $data['total'] = $total['result'];
 
-            // Crear la orden
-            $order = Order::create($data);
-            // Usar el servicio para actualizar el stock de los productos
-            $stockUpdate = $this->orderService->updateProductStock($request->products);
+            $result = $this->orderRepository->create($data, $request->products, $this->orderService);
 
-
-            if (!$stockUpdate['status']) {
-                return response()->json(['error' => $stockUpdate['error']], $stockUpdate['code']);
+            if (! $result['status']) {
+                return response()->json(['error' => $result['error']], $result['code'] ?? 500);
             }
-
-            // Crear array con la data para la tabla intermedia
-            $products = [];
-            foreach ($request->products as $productData) {
-                $product = Product::find($productData['id']);
-
-                if (!$product) {
-                    return response()->json(['error' => 'Producto no encontrado'], 404);
-                }
-
-                $products[$productData['id']] = ['quantity' => $productData['quantity'], 'price' => $product->price];
-            }
-
-            // Almacenar los datos en la tabla intermedia
-            $order->products()->attach($products);
-
-            DB::commit();
 
             return response()->json(['status' => true, 'message' => 'Tu orden ha sido realizada.'], 201);
         } catch (QueryException $e) {
-            DB::rollBack();
             Log::error("Error creando la orden: " . $e->getMessage());
             return response()->json(['error' => 'Error creando la orden. ' . $e->getMessage()], 500);
         }
@@ -96,7 +72,7 @@ class OrderController extends Controller
     public function show($id)
     {
         try {
-            $order = Order::with(['user:id,name,email', 'products:id,name,price'])->find($id);
+            $order = $this->orderRepository->findWithRelations($id);
             if ($order) {
                 return response()->json($order);
             } else {
@@ -112,15 +88,11 @@ class OrderController extends Controller
     public function destroy($id)
     {
         try {
-            $order = Order::find($id);
-
-            if ($order) {
-                $order->products()->detach();
-                $order->delete();
-                return response()->json(['message' => 'La orden fue eliminada']);
-            } else {
-                return response()->json(['error' => 'No se encontró la orden.'], 404);
+            $result = $this->orderRepository->delete($id);
+            if (! $result['status']) {
+                return response()->json(['error' => $result['error']], $result['code'] ?? 500);
             }
+            return response()->json(['message' => 'La orden fue eliminada']);
         } catch (QueryException $e) {
             Log::error("Error eliminado la orden con ID $id: " . $e->getMessage());
             return response()->json(['error' => 'Error eliminado la order. ' . $e->getMessage()], 500);
@@ -135,15 +107,11 @@ class OrderController extends Controller
                 'status' => 'required|string|in:procesando,entregado,cancelado'
             ]);
 
-            $order = Order::find($id);
+            $result = $this->orderRepository->updateStatus($id, $data['status']);
 
-            if (!$order) {
-                return response()->json(['error' => 'No se encontró la orden.'], 404);
+            if (! $result['status']) {
+                return response()->json(['error' => $result['error']], $result['code'] ?? 500);
             }
-
-            // Actualizar el estado de la orden
-            $order->status = $data['status'];
-            $order->save();
 
             return response()->json(['message' => 'Estado de la orden actualizado: ' . $data['status']], 200);
         } catch (QueryException $e) {
@@ -159,8 +127,7 @@ class OrderController extends Controller
     {
         try {
 
-            $orders = Order::with('user:id,name,email')->whereBetween('created_at', [$request->start_date, $request->end_date])
-                ->get();
+            $orders = $this->orderRepository->getBetweenDates($request->start_date, $request->end_date);
 
             // Crear un objeto Spreadsheet
             $spreadsheet = new Spreadsheet();

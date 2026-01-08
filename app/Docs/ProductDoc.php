@@ -12,11 +12,18 @@ use OpenApi\Annotations as OA;
  *     @OA\Schema(
  *         schema="Product",
  *         type="object",
- *         required={"name", "price"},
+ *         required={"name", "price", "stock"},
  *         @OA\Property(property="id", type="integer", example=1),
  *         @OA\Property(property="name", type="string", example="Laptop"),
+ *         @OA\Property(property="description", type="string", example="Descripción del producto", nullable=true),
  *         @OA\Property(property="price", type="number", format="float", example=1500.50),
- *         @OA\Property(property="quantity", type="integer", example=10)
+ *         @OA\Property(property="currency_id", type="integer", example=1, nullable=true),
+ *         @OA\Property(property="tax_cost", type="number", format="float", example=100.00, nullable=true),
+ *         @OA\Property(property="manufacturing_cost", type="number", format="float", example=500.00, nullable=true),
+ *         @OA\Property(property="stock", type="integer", example=10),
+ *         @OA\Property(property="status", type="boolean", example=true, nullable=true),
+ *         @OA\Property(property="created_at", type="string", format="date-time", example="2024-11-09T12:34:56Z"),
+ *         @OA\Property(property="updated_at", type="string", format="date-time", example="2024-11-09T12:34:56Z")
  *     )
  * )
  */
@@ -54,15 +61,20 @@ class ProductDoc
      *     tags={"Productos"},
      *     security={{"bearerAuth":{}}},
      *     description="Crear un nuevo producto y retorna un estado 201",
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"name", "price"},
-     *             @OA\Property(property="name", type="string"),
-     *             @OA\Property(property="price", type="number", format="float"),
-     *             @OA\Property(property="quantity", type="integer")
-     *         )
-     *     ),
+    *     @OA\RequestBody(
+    *         required=true,
+    *         @OA\JsonContent(
+    *             required={"name", "price", "stock"},
+    *             @OA\Property(property="name", type="string"),
+    *             @OA\Property(property="description", type="string"),
+    *             @OA\Property(property="price", type="number", format="float"),
+    *             @OA\Property(property="currency_id", type="integer"),
+    *             @OA\Property(property="tax_cost", type="number", format="float"),
+    *             @OA\Property(property="manufacturing_cost", type="number", format="float"),
+    *             @OA\Property(property="stock", type="integer"),
+    *             @OA\Property(property="status", type="boolean")
+    *         )
+    *     ),
      *     @OA\Response(
      *         response=201,
      *         description="Producto registrado correctamente",
@@ -128,15 +140,20 @@ class ProductDoc
      *         required=true,
      *         @OA\Schema(type="integer")
      *     ),
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"name", "price"},
-     *             @OA\Property(property="name", type="string"),
-     *             @OA\Property(property="price", type="number", format="float"),
-     *             @OA\Property(property="quantity", type="integer")
-     *         )
-     *     ),
+    *     @OA\RequestBody(
+    *         required=true,
+    *         @OA\JsonContent(
+    *             required={"name", "price", "stock"},
+    *             @OA\Property(property="name", type="string"),
+    *             @OA\Property(property="description", type="string"),
+    *             @OA\Property(property="price", type="number", format="float"),
+    *             @OA\Property(property="currency_id", type="integer"),
+    *             @OA\Property(property="tax_cost", type="number", format="float"),
+    *             @OA\Property(property="manufacturing_cost", type="number", format="float"),
+    *             @OA\Property(property="stock", type="integer"),
+    *             @OA\Property(property="status", type="boolean")
+    *         )
+    *     ),
      *     @OA\Response(
      *         response=200,
      *         description="Producto actualizado correctamente.",
@@ -188,4 +205,96 @@ class ProductDoc
      * )
      */
     public function updateStatus(){}
+
+    /**
+     * Obtener los precios de un producto
+     *
+     * @OA\Get(
+     *     path="/api/products/{id}/prices",
+     *     summary="Listar precios de un producto",
+     *     tags={"Productos"},
+     *     description="Retorna los registros de precio asociados a un producto por su ID",
+     *     @OA\Parameter(
+     *         name="id",
+     *         in="path",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+        *         response=200,
+        *         description="Lista de precios",
+        *         @OA\JsonContent(type="array", @OA\Items(ref="#/components/schemas/ProductPrice"))
+     *     ),
+     *     @OA\Response(response=404, description="Producto no encontrado")
+     * )
+     */
+    public function prices() {}
+
+
+    /**
+     * Obtener el precio convertido de un producto
+     *
+     * @OA\Get(
+     *     path="/api/products/{id}/price",
+     *     summary="Obtener precio convertido de un producto",
+     *     tags={"Productos"},
+     *     description="Retorna el precio de un producto, opcionalmente convertido a otra divisa mediante query param `currency_id`.",
+     *     @OA\Parameter(
+     *         name="id",
+     *         in="path",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Parameter(
+     *         name="currency_id",
+     *         in="query",
+     *         required=false,
+     *         description="ID de la divisa destino para conversión",
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Precio (posible conversión)",
+    *         @OA\JsonContent(ref="#/components/schemas/ProductPrice")
+     *     ),
+     *     @OA\Response(response=404, description="Producto no encontrado")
+     * )
+     */
+    public function price() {}
+
+
+    /**
+     * Crear un precio para un producto
+     *
+     * @OA\Post(
+     *     path="/api/products/{id}/prices",
+     *     summary="Crear precio para producto",
+     *     tags={"Productos"},
+     *     security={{"bearerAuth":{}}},
+     *     description="Agrega un registro de precio para el producto indicado por ID",
+     *     @OA\Parameter(
+     *         name="id",
+     *         in="path",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+    *         @OA\JsonContent(
+    *             type="object",
+    *             required={"currency_id", "price"},
+    *             @OA\Property(property="currency_id", type="integer", example=1),
+    *             @OA\Property(property="price", type="number", format="float", example=1500.50)
+    *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Precio creado",
+    *         @OA\JsonContent(ref="#/components/schemas/ProductPrice")
+     *     ),
+     *     @OA\Response(response=400, description="Solicitud inválida")
+     * )
+     */
+    public function addPrice() {}
+
 }

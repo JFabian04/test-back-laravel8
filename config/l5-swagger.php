@@ -5,7 +5,7 @@ return [
     'documentations' => [
         'default' => [
             'api' => [
-                'title' => 'Documentación APIS para ecommerce linktic',
+                'title' => 'Documentación APIS para test-back-laravel-8',
             ],
 
             'routes' => [

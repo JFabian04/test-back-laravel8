@@ -143,17 +143,17 @@ class OrderDoc
 
     /**
      * @OA\Patch(
-     *     path="/orders/{id}/status",
+     *     path="/api/orders/{id}/status",
      *     summary="Actualizar el estado de las ordenes",
      *     tags={"Ordenes"},
      *     security={{"bearerAuth":{}}},
      *     description="Actualiza el estado de la orden (entregado, cancelado)",
      *     operationId="updateOrderStatus",
      *     @OA\Parameter(
-     *         name="orderId",
+     *         name="id",
      *         in="path",
      *         required=true,
-     *         description="Id de la orden a actualizar",
+     *         description="ID de la orden a actualizar",
      *         @OA\Schema(type="integer")
      *     ),
      *     @OA\RequestBody(

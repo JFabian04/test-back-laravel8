@@ -18,9 +18,10 @@ WORKDIR /var/www
 # Copia el contenido de la aplicación Laravel
 COPY . .
 
-# Configura permisos (importante para evitar problemas de permisos)
-RUN chown -R www-data:www-data /var/www \
-    && chmod -R 755 /var/www/storage
+# Asegura que existan directorios necesarios y configura permisos
+RUN mkdir -p /var/www/storage /var/www/bootstrap/cache \
+    && chown -R www-data:www-data /var/www \
+    && chmod -R 755 /var/www/storage /var/www/bootstrap/cache
 
 # Expone el puerto 8000 para PHP
 EXPOSE 8000
