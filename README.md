@@ -96,14 +96,3 @@ php artisan storage:link
 php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-## Tests
-
-Ejecutar tests PHP (si están configurados):
-
-```bash
-docker compose exec app ./vendor/bin/phpunit
-```
-
----
-
-Este README contiene los pasos esenciales para poner en marcha el backend en entorno de desarrollo. Si quieres, puedo añadir instrucciones específicas para Windows (WSL) o pasos de troubleshooting para errores frecuentes de Docker/MySQL.
